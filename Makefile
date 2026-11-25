@@ -1,8 +1,8 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -O0 -pthread
 LDFLAGS = -lpthread
-
-EXECS = philosophes rw
+VPATH = src/part1
+EXECS = philosophes producer_consumer reader_writer
 
 all: $(EXECS)
 
@@ -11,10 +11,10 @@ all: $(EXECS)
 	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
 
 # Lance la compilation, puis le script de mesure, puis le script de graphique
-plot: all
-	chmod +x script.sh
-	./script.sh
-	python3 plot.py
+test: all
+	chmod +x ./experiments.sh
+	./experiments.sh
+	python3 graphes/generate_plot.py
 
 clean:
-	rm -f $(EXECS) *.csv *.png
+	rm -f $(EXECS) *.csv img/*.png graphes/*.png

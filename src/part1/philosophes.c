@@ -9,7 +9,6 @@ pthread_t *phil;
 pthread_mutex_t *baguette;
 int nb_philosophes;
 
-
 void mange(int id) {
     (void)id;
 }
