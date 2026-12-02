@@ -2,17 +2,31 @@ CC = gcc
 CFLAGS = -Wall -Wextra -O0 -pthread
 LDFLAGS = -lpthread
 VPATH = src/part1
-EXECS = philosophes producer_consumer reader_writer
 
-all: $(EXECS)
+EXECS_PART1 = philosophes producer_consumer reader_writer
+EXECS_PART2 = compare_lock
 
-# Règle générique pour compiler chaque fichier .c en exécutable
+all: $(EXECS_PART1) $(EXECS_PART2)
+
+# p1
+philosophes: src/part1/philosophes.c
+	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
+
+producer_consumer: src/part1/producer_consumer.c
+	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
+
+reader_writer: src/part1/reader_writer.c
+	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
+
+# p2
+compare_lock: src/part2/compare_lock.c
+	$(CC) $(CFLAGS) $< -o $@ -Isrc/part2 $(LDFLAGS)
+
 %: %.c
 	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS)
 
-# Lance la compilation, puis le script de mesure, puis le script de graphique
 test: all
-	chmod +x ./experiments.sh
+	find . -name "*.sh" -exec chmod +x {} +
 	./experiments.sh
 	python3 graphes/generate_plot.py
 

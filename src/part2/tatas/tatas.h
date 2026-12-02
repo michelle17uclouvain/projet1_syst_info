@@ -1,6 +1,15 @@
-#include<stdbool.h>
+#ifdef
+#define TATAS_H
+
+#include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <pthread.h>
+
+typedef struct {
+    int lock_value;
+} mtxt_str;
 
 int lock_ttas(mtxt_str *m){
     while(1){
@@ -16,3 +25,6 @@ int lock_ttas(mtxt_str *m){
 void unlock_ttas(mtxt_str *m){
     m->lock_value = 0;
 }
+
+
+#endif

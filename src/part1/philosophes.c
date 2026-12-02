@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <unistd.h>
 
-// Variables globales pour stocker les pointeurs (allocation dynamique)
+// Variables globales pour stocker les pointeurs
 pthread_t *phil;
 pthread_mutex_t *baguette;
 int nb_philosophes;

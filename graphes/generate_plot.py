@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 
 # Lecture du fichier CSV
 df = pd.read_csv("resultats.csv")
-
+# df = pd.read_csv("perf_csv_compare/mesure_compare_locks.csv")
 # Calcul de la moyenne et de l'écart-type par programme et par nombre de threads
 stats = df.groupby(["Programme", "Threads_Totaux"])["Temps_Secondes"].agg(["mean", "std"]).reset_index()
 
