@@ -1,10 +1,10 @@
 #!/bin/bash
 
-CSV_FILE="resultats.csv"
+CSV_FILE="./perf/b_part1.csv"
 TOTAL_THREADS=(2 4 8 16 32)
 RUNS=5
 
-HEADER="Programme,Threads_Totaux,Run,Temps_Secondes"
+HEADER="Programme,Threads,Run,Temps_Secondes"
 echo "$HEADER" > "$CSV_FILE"
 echo "$HEADER"
 

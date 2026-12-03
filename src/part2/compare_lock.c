@@ -5,9 +5,10 @@
 #include "tatas/tatas.h"
 
 int nb_sec_crit;
-mtxt_str mtx = {0};         
+m_tas mtx = {0};  
+m_tatas ta_mtx = {0};       
 
-void *tes_tas(void *arg) {
+void *test_tas(void *arg) {
     (void)arg;
     for(int i = 0; i < nb_sec_crit; i++){
         lock(&mtx);
@@ -20,9 +21,9 @@ void *tes_tas(void *arg) {
 void *test_tatas(void *arg) {
     (void)arg;
     for(int i = 0; i < nb_sec_crit; i++){
-        lock_ttas(&m_tatas);
+        lock_tatas(&ta_mtx);
         for(int j = 0; j < 10000; j++);
-        unlock_ttas(&m_tatas);
+        unlock_tatas(&ta_mtx);
     }
     return NULL;
 }
@@ -48,7 +49,7 @@ int main(int argc, char *argv[]) {
     // Lancement des threads selon le type choisi
     if (lock_type == 1) {
         for(int i = 0; i < N; i++){
-            pthread_create(&tbl[i], NULL, tes_tas, NULL);
+            pthread_create(&tbl[i], NULL, test_tas, NULL);
         }
     } else if (lock_type == 2) {
         for(int i = 0; i < N; i++){

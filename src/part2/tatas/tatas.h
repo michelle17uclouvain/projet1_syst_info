@@ -1,4 +1,4 @@
-#ifdef
+#ifndef TATAS_H
 #define TATAS_H
 
 #include <stdint.h>
@@ -9,9 +9,9 @@
 
 typedef struct {
     int lock_value;
-} mtxt_str;
+} m_tatas;
 
-int lock_ttas(mtxt_str *m){
+int lock_tatas(m_tatas *m){
     while(1){
         int value = 1;
             if(m->lock_value == 0){
@@ -22,7 +22,7 @@ int lock_ttas(mtxt_str *m){
     }
 }
 
-void unlock_ttas(mtxt_str *m){
+void unlock_tatas(m_tatas *m){
     m->lock_value = 0;
 }
 

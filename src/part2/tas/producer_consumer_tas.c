@@ -2,7 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
-#include <semaphore.h>
+#include "tas.h"
+#include "sem_tas.h"
 
 #define N 8 // places dans le buffer
 #define TOTAL_ITEMS 131072 // nombre total d'éléments
@@ -12,9 +13,9 @@ static int buffer[N]; // buffer partagé
 static int in_index = 0; // prochaine case où insérer
 static int out_index = 0; // prochaine case où retirer
 
-static pthread_mutex_t mutex;
-static sem_t empty; // places libres
-static sem_t full; // places occupées
+static m_tas mutex;
+static sem_tas empty; // places libres
+static sem_tas full; // places occupées
 
 typedef struct {
     int id; // identifiant du producteur
@@ -51,12 +52,12 @@ static void *producer(void *param) {
 
     for (int i = 0; i < arg->count; i++) {
         process(); // production simulée
-        sem_wait(&empty);  // attente d'une place libre
-        pthread_mutex_lock(&mutex);
+        sem_wait_tas(&empty);  // attente d'une place libre
+        lock(&mutex);
         // section critique
         insert_item(arg->id);
-        pthread_mutex_unlock(&mutex);
-        sem_post(&full); // une place remplie en plus
+        unlock(&mutex);
+        sem_post_tas(&full); // une place remplie en plus
     }
     return NULL;
 }
@@ -66,13 +67,13 @@ static void *consumer(void *param) {
     thread_arg_t *arg = (thread_arg_t *) param;
 
     for (int i = 0; i < arg->count; i++) {
-        sem_wait(&full);  // attente d'une place remplie
-        pthread_mutex_lock(&mutex);
+        sem_wait_tas(&full);  // attente d'une place remplie
+        lock(&mutex);
         // section critique
         int item = remove_item();
         (void) item; // la valeur n'est pas utilisée
-        pthread_mutex_unlock(&mutex);
-        sem_post(&empty); // une place libre en plus
+        unlock(&mutex);
+        sem_post_tas(&empty); // une place libre en plus
         process(); // consommation simulée
     }
     return NULL;
@@ -105,14 +106,12 @@ int main(int argc, char *argv[]) {
     distribute(pargs, nprod);
     distribute(cargs, ncons);
 
-    int err;
-    err = pthread_mutex_init(&mutex, NULL);
-    if (err != 0) die(err, "pthread_mutex_init");
-    err = sem_init(&empty, 0, N); // buffer vide : N places libres
-    if (err != 0) die(err, "sem_init(empty)");
-    err = sem_init(&full, 0, 0); // aucune place remplie
-    if (err != 0) die(err, "sem_init(full)");
+    // Initialisation du mutex et des sémaphores TAS
+    mutex.lock_value = 0;
+    init_tas(&empty, N); // buffer vide : N places libres
+    init_tas(&full, 0);  // aucune place remplie
 
+    int err;
     for (int i = 0; i < nprod; i++) {
         err = pthread_create(&prod[i], NULL, producer, &pargs[i]);
         if (err != 0) die(err, "pthread_create(producer)");
@@ -131,8 +130,6 @@ int main(int argc, char *argv[]) {
         if (err != 0) die(err, "pthread_join(consumer)");
     }
 
-    sem_destroy(&empty);
-    sem_destroy(&full);
-    pthread_mutex_destroy(&mutex);
+    // Pas de destruction explicite nécessaire pour nos structures TAS
     return EXIT_SUCCESS;
 }

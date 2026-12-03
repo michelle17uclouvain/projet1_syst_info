@@ -4,12 +4,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-pthread_mutex_t mutex_current_readers = PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t mutex_current_writers = PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t z = PTHREAD_MUTEX_INITIALIZER;  // only one waiting reader
+#include "tas.h"
+#include "sem_tas.h"
 
-sem_t wsem;        // exclusive access to the ressource (init at 1)
-sem_t rsem;        // to block readers (init at 1)
+m_tas mutex_current_readers = {0};
+m_tas mutex_current_writers = {0};
+m_tas z = {0};  // only one waiting reader
+
+sem_tas wsem;        // exclusive access to the ressource (init at 1)
+sem_tas rsem;        // to block readers (init at 1)
 volatile size_t current_readers = 0;
 volatile size_t current_writers = 0;
 
@@ -21,29 +24,29 @@ int total_reads ;
 void* reader(void* arg) {
     (void)arg;
     for (int i = 0; i < total_reads; i++) {
-        pthread_mutex_lock(&z);
+        lock(&z);
         // only one reader waiting on rsem
-        sem_wait(&rsem);
+        sem_wait_tas(&rsem);
         {
-            pthread_mutex_lock(&mutex_current_readers);
+            lock(&mutex_current_readers);
             current_readers++;
             if (current_readers == 1) {
-                sem_wait(&wsem);
+                sem_wait_tas(&wsem);
             }
-            pthread_mutex_unlock(&mutex_current_readers);
+            unlock(&mutex_current_readers);
         }
-        sem_post(&rsem);  // free next reader/writer
-        pthread_mutex_unlock(&z);
+        sem_post_tas(&rsem);  // free next reader/writer
+        unlock(&z);
 
         // read ressource...
         for (int i=0; i<10000; i++);
 
-        pthread_mutex_lock(&mutex_current_readers);
+        lock(&mutex_current_readers);
         current_readers--;
         if (current_readers == 0) {
-            sem_post(&wsem);  // last reader
+            sem_post_tas(&wsem);  // last reader
         }
-        pthread_mutex_unlock(&mutex_current_readers);
+        unlock(&mutex_current_readers);
        
     }
     return (NULL);
@@ -52,26 +55,26 @@ void* reader(void* arg) {
 void* writer(void* arg){
     (void)arg;
     for (int i = 0; i < total_writes; i++) {
-        pthread_mutex_lock(&mutex_current_writers);
+        lock(&mutex_current_writers);
         // critical section - current_writers
         current_writers++;
         if (current_writers == 1) {
-            sem_wait(&rsem);
+            sem_wait_tas(&rsem);
         }
-        pthread_mutex_unlock(&mutex_current_writers);
-        sem_wait(&wsem);
+        unlock(&mutex_current_writers);
+        sem_wait_tas(&wsem);
         // critical section, only one writer at a time
         // write ressource...
         for (int i=0; i<10000; i++);
 
-        sem_post(&wsem);
-        pthread_mutex_lock(&mutex_current_writers);
+        sem_post_tas(&wsem);
+        lock(&mutex_current_writers);
         // critical section - current_writers
         current_writers--;
         if (current_writers == 0) {
-            sem_post(&rsem);  // last writer
+            sem_post_tas(&rsem);  // last writer
         }
-        pthread_mutex_unlock(&mutex_current_writers);
+        unlock(&mutex_current_writers);
         
     }
     return (NULL);
@@ -95,8 +98,8 @@ int main(int argc, char *argv[])
     pthread_t *writers = malloc(nbr_w * sizeof(pthread_t));
 
     
-    sem_init(&rsem, 0, 1);
-    sem_init(&wsem, 0, 1);
+    init_tas(&rsem, 1);
+    init_tas(&wsem, 1);
 
     for (int i = 0; i < nbr_r; i++)
         pthread_create(&readers[i], NULL, reader, NULL);
@@ -108,9 +111,6 @@ int main(int argc, char *argv[])
     for (int i = 0; i < nbr_w; i++)
         pthread_join(writers[i], NULL);
 
-    // Destruction propre des sémaphores
-    sem_destroy(&rsem);
-    sem_destroy(&wsem);
 
     // Libération de la mémoire allouée dynamiquement
     free(readers);

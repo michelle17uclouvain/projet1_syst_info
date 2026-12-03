@@ -3,10 +3,11 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <unistd.h>
+#include "tas.h"
 
 // Variables globales pour stocker les pointeurs
 pthread_t *phil;
-pthread_mutex_t *baguette;
+m_tas *baguette;
 int nb_philosophes;
 
 void mange(int id) {
@@ -21,16 +22,16 @@ void* philosophe ( void* arg )
   for (int c = 0; c < 1000000; c++) {
     // philosophe pense
     if(left<right) {
-      pthread_mutex_lock(&baguette[left]);
-      pthread_mutex_lock(&baguette[right]);
+      lock(&baguette[left]);
+      lock(&baguette[right]);
     }
     else {
-      pthread_mutex_lock(&baguette[right]);
-      pthread_mutex_lock(&baguette[left]);
+      lock(&baguette[right]);
+      lock(&baguette[left]);
     }
     mange(*id);
-    pthread_mutex_unlock(&baguette[left]);
-    pthread_mutex_unlock(&baguette[right]);
+      unlock(&baguette[left]);
+      unlock(&baguette[right]);
      // philosophe pense 
   }
   return (NULL);
@@ -52,11 +53,11 @@ int main(int argc, char *argv[])
 
     // Allocation dynamique des tableaux selon le nombre choisi
     phil = malloc(nb_philosophes * sizeof(pthread_t));
-    baguette = malloc(nb_philosophes * sizeof(pthread_mutex_t));
+    baguette = malloc(nb_philosophes * sizeof(m_tas));
     int *ids = malloc(nb_philosophes * sizeof(int));
 
     for(int i=0; i<nb_philosophes; i++){
-        pthread_mutex_init(&baguette[i],NULL);
+        baguette[i].lock_value = 0;
     }
 
     for(int i = 0; i < nb_philosophes; i++) {
@@ -68,12 +69,6 @@ int main(int argc, char *argv[])
     for (int i = 0; i < nb_philosophes; i++) {
         pthread_join(phil[i], NULL);
     }
-    
-    // Destruction des mutex
-    for(int i = 0; i < nb_philosophes; i++) {
-        pthread_mutex_destroy(&baguette[i]);
-    }
-
     // Libération propre 
     free(phil);
     free(baguette);
